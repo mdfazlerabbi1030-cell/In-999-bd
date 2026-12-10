@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+<title>AVIATOR — Color Trading</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --bg:#0c0d12; --panel:#15161d; --panel2:#1b1d26; --line:#262a36;
+    --gold:#D4AF37; --amber:#f59e0b; --txt:#f2f4f8; --muted:#8a93a6; --red:#e50539;
+    --green:#22c55e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--txt); font-family:'Inter',sans-serif;
+    max-width:480px; margin:0 auto; display:flex; flex-direction:column; overflow-x:hidden;
+    border-left:1px solid rgba(255,255,255,.06); border-right:1px solid rgba(255,255,255,.06);
+    min-height:100vh; padding-bottom:62px;
+  }
+  button{cursor:pointer;border:none;background:none;color:inherit;font-family:inherit}
+  input{font-family:inherit;color:inherit;outline:none;border:none;background:none}
+
+  .app-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:10px 12px;background:linear-gradient(180deg,#151720,#0f1016);
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;
+  }
+  .back-btn{width:36px;height:36px;border-radius:10px;background:#1b1d26;border:1px solid var(--line);display:grid;place-items:center;color:var(--gold);font-size:15px;flex:0 0 auto}
+  .game-title{display:flex;align-items:center;gap:8px;min-width:0}
+  .game-logo{width:30px;height:30px;border-radius:8px;flex:0 0 auto;background:linear-gradient(145deg,#ff2a50,#c40028);display:grid;place-items:center;font-size:15px;box-shadow:0 3px 10px rgba(229,5,57,.4)}
+  .game-title h1{font-size:15px;font-weight:900;font-style:italic;letter-spacing:.5px;white-space:nowrap}
+  .game-title .sub{font-size:9px;color:var(--muted);font-weight:600;letter-spacing:.3px}
+  .wallet-chip{display:flex;align-items:center;gap:6px;background:#131520;border:1px solid rgba(212,175,55,.35);border-radius:999px;padding:7px 12px;flex:0 0 auto}
+  .wallet-chip .bal{font-size:12.5px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
+  .wallet-chip i{font-size:11px;color:var(--gold)}
+
+  .top-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#101218;border-bottom:1px solid var(--line)}
+  .hist-strip{display:flex;gap:5px;overflow:hidden;flex:1}
+  .hp{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px}
+  .hp.low{background:#5c0f20;color:#ff9db2}
+  .hp.mid{background:#33205e;color:#c9a6ff}
+  .hp.high{background:#4f3608;color:#ffd166}
+  .live-chip{font-size:9px;font-weight:900;letter-spacing:1px;color:#7bf08d;border:1px solid #1f5c2e;background:#0f2a18;border-radius:5px;padding:3px 7px;flex:0 0 auto}
+  .live-chip i{font-size:6px;margin-right:3px}
+
+  .stage{position:relative;margin:10px;border-radius:16px;overflow:hidden;background:#05070c;border:1px solid #1b2434;height:46vh;min-height:300px;max-height:430px;flex:0 0 auto}
+  canvas#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .mult-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;transform:translateY(-6%)}
+  .bigmult{font-size:58px;font-weight:800;font-style:italic;letter-spacing:-1px;color:#fff;opacity:0;transition:opacity .18s;text-shadow:0 0 30px rgba(229,5,57,.4),0 2px 10px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+  .bigmult.show{opacity:1}
+  .bigmult.crashed{color:#ff2f4f;text-shadow:0 0 40px rgba(229,5,57,.55)}
+  .fleway{margin-top:2px;font-size:20px;font-weight:900;font-style:italic;letter-spacing:3px;color:#ff2f4f;opacity:0;transform:scale(.8);transition:.25s;text-shadow:0 0 24px rgba(229,5,57,.6)}
+  .fleway.show{opacity:1;transform:scale(1)}
+  .waitbar{position:absolute;left:0;right:0;bottom:0;padding:8px 14px 12px;background:linear-gradient(0deg,rgba(0,0,0,.65),transparent);opacity:0;transition:opacity .25s}
+  .waitbar.show{opacity:1}
+  .waitrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .waitlabel{font-size:10.5px;font-weight:800;letter-spacing:1.5px;color:#ffd166}
+  .waitcount{font-size:11px;font-weight:800;color:#ffd166;font-variant-numeric:tabular-nums}
+  .track{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .track i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#ffb02e,#ff5e00);box-shadow:0 0 10px rgba(255,140,0,.7)}
+  .stage.shake{animation:shk .4s}
+  @keyframes shk{0%,100%{transform:none}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(3px,2px)}}
+  .toastzone{position:absolute;left:0;right:0;bottom:52px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:6}
+  .toast{font-size:12.5px;font-weight:700;padding:9px 15px;border-radius:10px;background:#12351d;color:#7bf08d;border:1px solid #1f5c2e;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:tin .25s ease;max-width:92%;text-align:center}
+  .toast.err{background:#3a1016;color:#ff97a4;border-color:#6d1a25}
+  .toast.info{background:#1b2230;color:#c6d2e4;border-color:#33415a}
+  @keyframes tin{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+
+  .quick-row{display:flex;gap:8px;margin:0 10px 10px}
+  .quick-row button{flex:1;height:38px;border-radius:10px;background:#15161d;border:1px solid var(--line);font-size:12px;font-weight:800;color:#aab4c6;transition:.12s}
+  .quick-row button:hover{background:#1d1f2a;color:#fff}
+  .quick-row button.sel{background:rgba(212,175,55,.15);border-color:rgba(212,175,55,.6);color:var(--gold)}
+
+  .bet-cards{display:flex;gap:10px;padding:0 10px 12px;flex:0 0 auto}
+  .betcard{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .cardhead{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #242838}
+  .switchtabs{display:flex;gap:3px;background:#101218;border:1px solid #242838;border-radius:7px;padding:2px}
+  .switchtabs button{font-size:10.5px;font-weight:800;color:var(--muted);padding:4px 10px;border-radius:5px;transition:.15s}
+  .switchtabs button.active{background:var(--panel2);color:#fff}
+  .cardbody{padding:9px;display:flex;flex-direction:column;gap:7px}
+  .cardbody.hidden{display:none}
+  .amountrow{display:flex;gap:6px;align-items:stretch}
+  .stepbtn{width:32px;border-radius:8px;background:#101218;border:1px solid #262a36;font-size:16px;font-weight:800;color:#93a2ba;display:grid;place-items:center}
+  .stepbtn:active{transform:scale(.93)}
+  .amountbox{flex:1;min-width:0;display:flex;align-items:center;gap:4px;background:#0e1017;border:1px solid #262a36;border-radius:8px;padding:0 9px;height:38px}
+  .amountbox input{flex:1;min-width:0;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .amountbox .cur{font-size:9.5px;font-weight:900;color:var(--muted)}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .chips button{height:28px;border-radius:7px;background:#101218;border:1px solid #262a36;font-size:10.5px;font-weight:800;color:#aab4c6}
+  .chips button:hover{background:#1a1d27;color:#fff}
+  .acrow{display:flex;align-items:center;gap:7px;min-height:28px}
+  .switch{width:32px;height:18px;border-radius:99px;background:#262a36;position:relative;cursor:pointer;transition:.15s;flex:0 0 auto}
+  .switch::after{content:"";position:absolute;top:2.5px;left:2.5px;width:13px;height:13px;border-radius:50%;background:#8b98ad;transition:.15s}
+  .switch.on{background:#158a2c}
+  .switch.on::after{left:17px;background:#eaffed}
+  .acrow label{font-size:10.5px;font-weight:700;color:#b9c4d6;flex:1;white-space:nowrap}
+  .acrow .acinput{width:64px;height:28px;background:#0e1017;border:1px solid #262a36;border-radius:7px;padding:0 8px;font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .acrow .acinput:disabled{opacity:.4}
+  .actionbtn{height:50px;border-radius:10px;font-size:14px;font-weight:900;letter-spacing:1.2px;font-style:italic;color:#fff;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;transition:transform .1s,filter .15s}
+  .actionbtn .l2{font-size:10.5px;font-style:normal;letter-spacing:.4px;font-weight:700;opacity:.92}
+  .actionbtn:active{transform:scale(.98)}
+  .actionbtn.bet{background:linear-gradient(180deg,#4fdd58,#25a53a);box-shadow:0 3px 0 #0f6d22,0 6px 16px rgba(37,165,58,.35)}
+  .actionbtn.cancel{background:linear-gradient(180deg,#7c2130,#541621);box-shadow:0 3px 0 #380d15}
+  .actionbtn.cashout{background:linear-gradient(180deg,#ffc233,#ff7a00);box-shadow:0 3px 0 #a34a00,0 6px 18px rgba(255,122,0,.45);color:#231400}
+  .actionbtn.cashed{background:linear-gradient(180deg,#1e4d2a,#173a21);box-shadow:none;color:#8fe3a0;cursor:default}
+  .actionbtn.lost{background:linear-gradient(180deg,#2a3345,#202836);box-shadow:none;color:#8a97ac;cursor:default}
+  .actionbtn:disabled{opacity:.55;cursor:not-allowed}
+  .autorow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .autorow label{font-size:10.5px;font-weight:700;color:#b9c4d6}
+  .autorow .acinput{width:64px;height:30px;background:#0e1017;border:1px solid #262a36;border-radius:7px;padding:0 8px;font-size:12px;font-weight:700;text-align:right}
+  .hint{font-size:9.5px;color:#66758c;line-height:1.5}
+
+  .live-sec{margin:0 10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;flex:1 1 auto;min-height:200px;display:flex;flex-direction:column}
+  .live-tabs{display:flex;padding:8px 8px 0;gap:6px}
+  .live-tabs button{flex:1;padding:8px 0;font-size:11px;font-weight:800;color:var(--muted);border-radius:8px;transition:.15s}
+  .live-tabs button.active{background:var(--panel2);color:#fff}
+  .live-head{display:grid;grid-template-columns:1.3fr .9fr .7fr .9fr;gap:6px;padding:8px 12px 6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:#5f6e85;text-transform:uppercase;border-bottom:1px solid #242838}
+  .live-head span:nth-child(n+2){text-align:right}
+  .rows{flex:1;overflow-y:auto;min-height:120px;max-height:38vh}
+  .rows::-webkit-scrollbar{width:4px}
+  .rows::-webkit-scrollbar-thumb{background:#2b374d;border-radius:99px}
+  .row{display:grid;grid-template-columns:1.3fr .9fr .7fr .9fr;gap:6px;align-items:center;padding:6px 12px;font-size:11px;border-bottom:1px solid #1a1d27;animation:rin .2s ease}
+  @keyframes rin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .row.mine{background:rgba(34,197,94,.07)}
+  .pcell{display:flex;align-items:center;gap:6px;min-width:0}
+  .ava{width:21px;height:21px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:9.5px;font-weight:800;color:#fff}
+  .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c7d2e4;font-weight:600}
+  .row.mine .pname{color:#7bf08d;font-weight:800}
+  .vbet,.vpay{text-align:right;font-variant-numeric:tabular-nums;color:#aeb9cc}
+  .vpay{color:#7bbf8a}
+  .vmultcell{text-align:right}
+  .vmult{display:inline-block;min-width:42px;text-align:center;padding:2px 6px;border-radius:6px;background:#2a3312;color:#ffd166;font-weight:800;font-size:10.5px;font-variant-numeric:tabular-nums}
+  .vmult.lost{background:#252d3d;color:#5f6e85}
+  .row.cashed .vpay{color:#6ee781;font-weight:800}
+  .rank{color:#5f6e85;font-weight:800;text-align:center}
+  .empty-note{text-align:center;color:#5f6e85;font-size:11px;padding:22px 10px}
+
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:#101218;border-top:1px solid var(--line);padding:6px 0 8px;z-index:40}
+  .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:800;color:#5f6e85}
+  .bottom-nav button i{font-size:16px}
+  .bottom-nav button.active{color:var(--gold)}
+
+  /* full-screen gate (not logged in / disabled) */
+  .gate{position:fixed;inset:0;z-index:6000;background:#0c0d12;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:26px;text-align:center}
+  .gate.show{display:flex}
+  .gate .em{font-size:52px}
+  .gate h2{font-size:17px;font-weight:900}
+  .gate p{font-size:12.5px;color:var(--muted);line-height:1.6;max-width:320px}
+  .gate button{margin-top:8px;padding:11px 26px;border-radius:12px;background:var(--gold);color:#000;font-weight:900;font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- gate -->
+<div class="gate" id="gate">
+  <div class="em" id="gateEmoji">🔒</div>
+  <h2 id="gateTitle">লগইন প্রয়োজন</h2>
+  <p id="gateMsg">গেম খেলতে অনুগ্রহ করে আগে অ্যাকাউন্টে লগইন করুন।</p>
+  <button onclick="goBack()">← ফিরে যান</button>
+</div>
+
+<!-- header -->
+<div class="app-head">
+  <button class="back-btn" onclick="goBack()"><i class="fas fa-chevron-left"></i></button>
+  <div class="game-title">
+    <div class="game-logo">✈️</div>
+    <div>
+      <h1 id="brandTitle">AVIATOR</h1>
+      <div class="sub">Provably Fair • Live Round</div>
+    </div>
+  </div>
+  <div class="wallet-chip" id="walletChip" title="Wallet" onclick="goBack('wallet')">
+    <i class="fas fa-wallet"></i>
+    <span class="bal" id="balanceEl">৳0.00</span>
+  </div>
+</div>
+
+<!-- history strip -->
+<div class="top-strip">
+  <div class="hist-strip" id="histStrip"></div>
+  <span class="live-chip"><i class="fas fa-circle"></i>LIVE</span>
+</div>
+
+<!-- stage -->
+<div class="stage" id="stagewrap">
+  <canvas id="stage"></canvas>
+  <div class="mult-wrap">
+    <div class="bigmult" id="bigmult">1.00x</div>
+    <div class="fleway" id="fleway">FLEW AWAY!</div>
+  </div>
+  <div class="toastzone" id="toastzone"></div>
+  <div class="waitbar" id="waitbar">
+    <div class="waitrow">
+      <span class="waitlabel">WAITING FOR NEXT ROUND</span>
+      <span class="waitcount" id="waitcount">6.0s</span>
+    </div>
+    <div class="track"><i id="waitfill"></i></div>
+  </div>
+</div>
+
+<!-- quick chips -->
+<div class="quick-row" id="quickRow"></div>
+
+<!-- bet cards -->
+<div class="bet-cards" id="betcol"></div>
+
+<!-- live list -->
+<div class="live-sec">
+  <div class="live-tabs">
+    <button id="tabAll" class="active">All Bets</button>
+    <button id="tabTop">Top Winners</button>
+  </div>
+  <div class="live-head"><span>Player</span><span>Bet</span><span>X</span><span>Payout</span></div>
+  <div class="rows" id="betRows"></div>
+</div>
+
+<div class="bottom-nav">
+  <button onclick="goBack('home')"><i class="fas fa-house"></i>Home</button>
+  <button class="active"><i class="fas fa-plane-departure"></i>Aviator</button>
+  <button onclick="goBack('wallet')"><i class="fas fa-wallet"></i>Wallet</button>
+  <button onclick="goBack('account')"><i class="fas fa-user"></i>Account</button>
+</div>
+
+<script>
+"use strict";
+/* ═══════════════════════════════════════════════════════════════════
+   AVIATOR — REAL BALANCE GAME (Color Trading integrated)
+   ─────────────────────────────────────────────────────────────────
+   • সবার জন্য একই রাউন্ড ও একই রেজাল্ট (period-based sync)
+   • রেজাল্ট admin panel → app_config/aviator/results/{period}
+   • বেট/ক্যাশআউট → users/{phone}/balance  (transaction)
+   • betHistory → PENDING → WIN/LOSS
+   • কোনো ডেমো ব্যালেন্স নেই
+═══════════════════════════════════════════════════════════════ */
+
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCzqmBMJ9_n6k2peJ9MS_Qniwsh9UXMYiM",
+  authDomain: "color-trading-86605.firebaseapp.com",
+  databaseURL: "https://color-trading-86605-default-rtdb.firebaseio.com",
+  projectId: "color-trading-86605",
+  storageBucket: "color-trading-86605.firebasestorage.app",
+  messagingSenderId: "902777156860",
+  appId: "1:902777156860:web:4c04fd80144aabef7b5379"
+};
+
+/* ── round engine constants (must match admin) ── */
+const ROUND_MS = 25000;     // পুরো সাইকেল: 6s betting + flight + crash display
+const BET_MS   = 6000;      // রাউন্ড শুরুর প্রথম ৬ সেকেন্ড বেট নেওয়া হয়
+const CRASH_SHOW_MS = 3500; // ক্র্যাশ দেখানোর সময়
+
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+const money = v => (v||0).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+function rndObj(){ const a=new Uint32Array(1); crypto.getRandomValues(a); return (a[0]+1)/4294967297; }
+function pick(a){ return a[Math.floor(rndObj()*a.length)]; }
+
+/* ── state ── */
+const S = {
+  ready:false, db:null, authUser:null, user:null,
+  settings:{ minBet:1, defaultBet:1, maxBet:10000, houseEdge:0.01, enabled:true },
+  control:{ mode:'random' },
+  serverOffset:0,
+  period:null, phase:0, roundState:'waiting',
+  mult:1, tSec:0, crashAt:null,
+  lastShownPeriod:null,
+  slots:[], myRows:[], liveBets:{}, liveCashouts:{},
+  resultsCache:{}, history:[],
+  crashAnim:null, lastP0:null,
+  pendingWrite:{periodResult:false}
+};
+
+/* ============ Firebase boot ============ */
+function initFirebase(){
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    S.db = firebase.database();
+
+    // server clock
+    S.db.ref('.info/serverTimeOffset').on('value', s=>{ S.serverOffset = s.val() || 0; });
+
+    // settings + control (public read)
+    S.db.ref('app_config/aviator/settings').on('value', s=>{
+      const v = s.val() || {};
+      S.settings = Object.assign(S.settings, v);
+      if(v.enabled === false) showGate('⏸️','গেম বন্ধ আছে','অ্যাডমিন কিছুক্ষণের মধ্যে আবার চালু করবেন।');
+      else hideGate();
+      renderQuickRow();
+    });
+    S.db.ref('app_config/aviator/control').on('value', s=>{
+      S.control = s.val() || { mode:'random' };
+      applyControlLive();
+    });
+
+    // last results feed (history strip)
+    S.db.ref('app_config/aviator/results').orderByKey().limitToLast(30).on('value', s=>{
+      const val = s.val() || {};
+      S.resultsCache = val;
+      const arr = Object.values(val).sort((a,b)=>b.t-a.t).map(r=>Number(r.crash)||1);
+      S.history = arr.slice(0,16);
+      renderHistoryStrip();
+      // current period result may have arrived (admin can write mid-round)
+      if(S.period && val[S.period]) onResultAvailable(S.period, val[S.period]);
+    });
+
+    // পরবর্তী রাউন্ডের pre-written result-ও লাইভ শুনি (admin আগেভাগে লিখলে সাথে সাথে ধরবে)
+    S.db.ref('app_config/aviator/results/' + periodAt(serverNow() + ROUND_MS)).on('value', s=>{
+      if(s.exists()) S.resultsCache[periodAt(serverNow() + ROUND_MS)] = s.val();
+    });
+
+    // live bets of ALL players (per period)
+    S.db.ref('app_config/aviator/live_bets').on('value', s=>{
+      S.liveBets = s.val() || {};
+      if(tabMode==='all') renderLiveBets();
+    });
+
+    // cashouts (per period)
+    S.db.ref('app_config/aviator/live_cashouts').on('value', s=>{
+      S.liveCashouts = s.val() || {};
+      if(tabMode==='top') renderTop();
+    });
+
+    // ---- live balance (real users/{phone}/balance node — deposit-approved) ----
+  function watchBalance(){
+    if(!S.db || !S.user || !S.user.phone) return;
+    if(S._balRef) S._balRef.off();
+    S._balRef = S.db.ref('users/' + S.user.phone + '/balance');
+    S._balRef.on('value', s => {
+      S.liveBalance = Number(s.val()) || 0;
+      updateBalance();
+    });
+  }
+
+  // ---- login restore (same as PWA: bd99_user key) ----
+    spotUser();
+    watchBalance();
+    if(firebase.auth){
+      firebase.auth().onAuthStateChanged(()=>{ spotUser(); watchBalance(); });
+    }
+  }catch(e){
+    console.warn('firebase init:', e.message);
+    showGate('⚠️','সংযোগ সমস্যা','ইন্টারনেট/Firebase সংযোগ পাওয়া যায়নি। পেজ রিফ্রেশ করুন।');
+  }
+}
+
+function spotUser(){
+  const key = localStorage.getItem('bd99_user');
+  if(!key) return;
+  S.db.ref('users/' + key).on('value', s=>{
+    const v = s.val();
+    if(!v){ localStorage.removeItem('bd99_user'); S.user=null; return; }
+    S.user = v;
+    S.user.phone = S.user.phone || key;
+    hideGate();
+    updateBalance();
+    renderQuickRow();
+    reconcilePendingBets();
+  }, ()=>{});
+}
+
+function goBack(tab){
+  if(window.parent !== window && window.parent.postMessage){
+    try{ window.parent.postMessage({ type:'aviator:back', tab: (typeof tab === 'string' ? tab : 'home') }, window.location.origin); return; }catch(e){}
+  }
+  history.length > 1 ? history.back() : location.reload();
+}
+function showGate(em, title, msg){
+  $('gateEmoji').textContent = em; $('gateTitle').textContent = title; $('gateMsg').textContent = msg;
+  $('gate').classList.add('show');
+}
+function hideGate(){ $('gate').classList.remove('show'); }
+
+/* ============ config helpers ============ */
+const MIN_BET = ()=> Math.max(1, Number(S.settings.minBet)||1);
+const MAX_BET = ()=> Math.max(MIN_BET(), Number(S.settings.maxBet)||10000);
+const DEF_BET = ()=> clamp(Number(S.settings.defaultBet)||MIN_BET(), MIN_BET(), MAX_BET());
+
+/* ============ period / phase ============ */
+function serverNow(){ return Date.now() + (S.serverOffset||0); }
+function periodAt(ms){ return 'AV' + String(Math.floor(ms / ROUND_MS)).padStart(9,'0'); }
+function phaseAt(ms){ return ms % ROUND_MS; }
+function multAt(tSec){ return Math.pow(2, tSec/10); }
+function crashTimeSec(crash){ return 10 * Math.log2(Math.max(1, crash)); }
+
+/* ============ crash resolve (same result for all) ============ */
+/* পিরিয়ড-ভিত্তিক ডিটারমিনিস্টিক ফলাফল — DB write ছাড়াও সবার একই রেজাল্ট */
+function deterministicCrash(period){
+  let h = 2166136261;
+  const s = String(period) + '|aviator|v1';
+  for(let i=0;i<s.length;i++){
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h = (h >>> 0) / 4294967296;             // 0..1
+  const edge = clamp(Number(S.settings.houseEdge)||0.01, 0, 0.5);
+  const u = Math.min(0.99999, Math.max(0.00001, h));
+  return Math.max(1, Math.floor((1-edge)/(1-u)*100)/100);
+}
+
+/* একজন ইউজার যেন ভবিষ্যৎ রাউন্ডের ফলাফল আগেই লিখে সবার গেম নষ্ট করতে না পারে:
+   অ্যাডমিনের লেখা (by:'admin') সবসময় বিশ্বাসযোগ্য; অটো ফলাফল শুধু ওই রাউন্ডের নিজস্ব সময়ের মধ্যে লেখা হলেই গ্রহণযোগ্য */
+function trustedRec(period, rec){
+  if(!rec || rec.crash == null) return false;
+  if(rec.by === 'admin') return true;
+  const startMs = parseInt(String(period).slice(2), 10) * ROUND_MS;
+  const t = Number(rec.t) || 0;
+  return isFinite(startMs) && t >= startMs - 2000 && t <= startMs + ROUND_MS + 8000;
+}
+
+function crashForPeriod(period){
+  // ১. অ্যাডমিন/DB ফলাফল (সবচেয়ে নির্ভরযোগ্য)
+  const rec = S.resultsCache[period];
+  if(rec && rec.crash != null && trustedRec(period, rec)) return Number(rec.crash);
+  // ২. লাইভ কন্ট্রোল (instant/custom/range/forceNext)
+  const forced = computeCrashFromControl(period);
+  if(forced != null) return forced;
+  // ৩. ডিটারমিনিস্টিক (সব ইউজারের জন্য হুবহু একই)
+  return deterministicCrash(period);
+}
+
+function seedFrom(str){
+  let h = 2166136261;
+  const s = String(str);
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296;
+}
+
+/* অ্যাডমিন মাঝ-রাউন্ডে কন্ট্রোল বদলালে সাথে সাথে প্রয়োগ */
+function applyControlLive(){
+  if(!S.period) return;
+  if(!(S.roundState==='betting' || S.roundState==='flying' || S.roundState==='waiting')) return;
+  const forced = computeCrashFromControl(S.period);
+  if(forced == null) return;
+  if(S.crashAt == null || Math.abs(S.crashAt - forced) > 0.001){
+    S.crashAt = forced;
+    const tSec = Math.max(0, (S.phase - BET_MS)/1000);
+    if(S.roundState==='flying' && crashTimeSec(forced) <= tSec){ enterCrashed(); }
+  }
+}
+
+function computeCrashFromControl(period){
+  const c = S.control || {};
+  const mode = c.mode || 'random';
+  if(mode==='instant') return 1.00;
+  if(c.forceNext != null){
+    const v = parseFloat(c.forceNext);
+    if(isFinite(v) && v >= 1) return Math.round(v*100)/100;
+  }
+  if(mode==='custom'){
+    const v = parseFloat(c.targetMult);
+    if(isFinite(v) && v >= 1) return Math.round(v*100)/100;
+  }
+  if(mode==='range'){
+    const mn = Math.max(1, parseFloat(c.minMult)||1.1);
+    const mx = Math.max(mn, parseFloat(c.maxMult)||2.5);
+    // পিরিয়ড-সিডেড → সব ক্লায়েন্টে একই রেঞ্জ-ভ্যালু
+    const r = seedFrom(String(period||'') + '|range|' + mn + '|' + mx);
+    return Math.round((mn + r*(mx-mn))*100)/100;
+  }
+  return null;   // random → deterministic per-period result ব্যবহার হবে
+}
+
+/* প্রথম ক্লায়েন্ট result লিখে দেয় → সবাই একই ফলাফল পায়।
+   (admin panel-ও একই কাজ করে → অ্যাডমিন অনলাইনে থাকলে সবসময় admin-এর নিয়ন্ত্রণ কার্যকর) */
+function ensureRoundResult(period){
+  if(!S.db || S.resultsCache[period]) return;
+  const ref = S.db.ref('app_config/aviator/results/' + period);
+  let crash = computeCrashFromControl(period);
+  if(crash == null) crash = deterministicCrash(period);   // সবসময় একটি কংক্রিট মান
+  ref.transaction(cur => {
+    if(cur !== null) return;   // already written — abort
+    return { crash, t: serverNow(), auto: true };
+  }, (err, committed)=>{
+    if(err){ /* auth/permission — read path will still sync if admin writes */ }
+    if(committed){
+      // consume one-shot control values
+      if(S.control.forceNext != null) S.db.ref('app_config/aviator/control/forceNext').remove().catch(()=>{});
+    }
+  });
+}
+function onResultAvailable(period, rec){
+  S.resultsCache[period] = rec;
+  if(period !== S.period) return;
+  if(!trustedRec(period, rec)) return;
+  const v = Number(rec && rec.crash);
+  if(!isFinite(v) || v < 1) return;
+  // অ্যাডমিন মাঝ-রাউন্ডে রেজাল্ট লিখলে সাথে সাথে গ্রহণ (INSTANT CRASH NOW সহ)
+  if(S.roundState==='betting' || S.roundState==='flying' || S.roundState==='waiting'){
+    if(S.crashAt == null || Math.abs(S.crashAt - v) > 0.001){
+      S.crashAt = v;
+      // যদি ইতিমধ্যে এই মান পেরিয়ে গেছে → এখনই ক্র্যাশ
+      const tSec = Math.max(0, (S.phase - BET_MS)/1000);
+      if(S.roundState==='flying' && crashTimeSec(v) <= tSec){ enterCrashed(); }
+    }
+  }
+}
+
+/* ============ round loop ============ */
+function loop(){
+  if(S.ready){
+    const now = serverNow();
+    const period = periodAt(now);
+    const phase = phaseAt(now);
+
+    if(period !== S.period){
+      // নতুন রাউন্ড
+      S.period = period;
+      S.phase = phase;
+      S.crashAt = crashForPeriod(period);
+      startWaitingUI();
+      // রাউন্ড শুরুর ~1s পরে result নিশ্চিত করা হয়
+      if(phase > 800) ensureRoundResult(period);
+      if(S.crashAt==null) S.crashAt = crashForPeriod(period);
+    } else {
+      S.phase = phase;
+    }
+
+    // phase → state machine
+    if(phase < BET_MS){
+      if(S.roundState !== 'betting'){ /* waiting UI already */ }
+      S.roundState = 'betting';
+      updateWaitUI(phase);
+      if(S.crashAt==null && phase > 800){ ensureRoundResult(period); if(S.crashAt==null) S.crashAt = crashForPeriod(period); }
+    } else {
+      // betting काल শেষ → queued বেটগুলো active
+      S.slots.forEach(sl=>{
+        if(sl.status==='queued' && (!sl.period || sl.period === S.period)) sl.status='active';
+      });
+      const tSec = (phase - BET_MS)/1000;
+      if(S.crashAt == null){
+        // result এখনো আসেনি — result না আসা পর্যন্ত ক্র্যাশ সীমা অনন্ত (admin may write any moment)
+        S.roundState = 'flying';
+        S.tSec = tSec;
+        S.mult = multAt(tSec);
+      } else {
+        const ct = crashTimeSec(S.crashAt);
+        if(tSec < ct){
+          S.roundState = 'flying';
+          S.tSec = tSec;
+          S.mult = multAt(tSec);
+          autoCashouts();
+        } else if(tSec < ct + CRASH_SHOW_MS/1000){
+          if(S.roundState !== 'crashed'){
+            S.mult = S.crashAt;
+            enterCrashed();
+          }
+          S.roundState = 'crashed';
+        } else {
+          // পরের রাউন্ডের অপেক্ষা — display continues
+          S.roundState = 'crashed';
+        }
+      }
+      renderFlightUI();
+    }
+  }
+  renderStage(performance.now());
+  updateButtons();
+  requestAnimationFrame(loop);
+}
+
+function startWaitingUI(){
+  hideCrashUI();
+  showWaitingUI(true);
+  // নতুন রাউন্ডে slots reset
+  S.slots.forEach(sl=>{
+    if(sl.status==='cashed' || sl.status==='lost') sl.status='idle';
+    if(sl.status==='queued'){ sl.status='active'; sl.period = S.period; }
+    tryAutoPlace(sl);
+  });
+  // mark stale pending bets as LOSS (আগের রাউন্ড যেগুলোর)
+  markPendingAsLost(S.period);
+}
+function showWaitingUI(on){ $('waitbar').classList.toggle('show', !!on); $('bigmult').classList.remove('show','crashed'); $('fleway').classList.remove('show'); }
+function updateWaitUI(phase){
+  const left = Math.max(0, BET_MS - phase);
+  $('waitfill').style.width = (phase/BET_MS*100).toFixed(1)+'%';
+  $('waitcount').textContent = (left/1000).toFixed(1)+'s';
+}
+function renderFlightUI(){
+  $('waitbar').classList.remove('show');
+  $('bigmult').classList.add('show');
+  $('bigmult').classList.remove('crashed');
+  $('fleway').classList.remove('show');
+  $('bigmult').textContent = (S.roundState==='crashed'? S.crashAt : S.mult).toFixed(2)+'x';
+}
+function hideCrashUI(){ $('fleway').classList.remove('show'); }
+function enterCrashed(){
+  $('bigmult').classList.add('crashed'); $('fleway').classList.add('show');
+  const sw = $('stagewrap'); sw.classList.remove('shake'); void sw.offsetWidth; sw.classList.add('shake');
+  Sfx.crash();
+  S.crashAnim = { t0: performance.now(), x:S.lastP0?S.lastP0.x:0, y:S.lastP0?S.lastP0.y:0, ang:S.lastP0?S.lastP0.ang:-0.6 };
+  // my active slots → LOSS
+  S.slots.forEach(sl=>{
+    if(sl.status==='active'){ sl.status='lost'; loseBetInDb(sl); loseMyRow(sl); }
+  });
+  markPendingAsLost(S.period);
+}
+
+/* ============ balance ============ */
+function getBalance(){
+  if(window.__AVI_HOOKS && typeof window.__AVI_HOOKS.getBalance === 'function'){
+    try{ const b = window.__AVI_HOOKS.getBalance(); if(typeof b==='number'&&isFinite(b)) return b; }catch(e){}
+  }
+  if(S.liveBalance != null && isFinite(S.liveBalance)) return Number(S.liveBalance);
+  return (S.user && Number(S.user.balance)) || 0;
+}
+function updateBalance(){
+  $('balanceEl').textContent = '৳' + money(getBalance());
+}
+function adjustWager(delta){
+  // keeps the withdraw turnover (wager_left) in sync, same as WinGo bets
+  if(S.db && S.user && S.user.phone){
+    S.db.ref('users/' + S.user.phone + '/wager_left')
+      .transaction(w => Math.max(0, (Number(w)||0) + delta)).catch(()=>{});
+  }
+}
+function adjustBalance(delta){
+  // asol site: users/{phone}/balance — same node the deposit approval credits
+  if(S.db && S.user && S.user.phone){
+    return S.db.ref('users/' + S.user.phone + '/balance')
+      .transaction(b => (Number(b)||0) + delta)
+      .then(()=>{ updateBalance(); })
+      .catch(e=>{
+        // DB write blocked → fall back to hooks (if any), else warn
+        if(window.__AVI_HOOKS && window.__AVI_HOOKS.adjustBalance){
+          try{ window.__AVI_HOOKS.adjustBalance(delta); }catch(_){}
+          return;
+        }
+        toast('ব্যালেন্স আপডেট ব্যর্থ: '+(e && e.code || e), 'err'); throw e;
+      });
+  }
+  // hook mode (embedded in the PWA / iframe)
+  if(window.__AVI_HOOKS && window.__AVI_HOOKS.adjustBalance){
+    try{ window.__AVI_HOOKS.adjustBalance(delta); }catch(e){}
+    return Promise.resolve();
+  }
+  return Promise.resolve();
+}
+
+/* ============ bet slots ============ */
+function makeSlot(i){
+  return { i, amount: DEF_BET(), autoCO:false, autoCOVal:2.00,
+    status:'idle', activeMult:null, activeAmount:null, period:null,
+    autoActive:false, roundsLeft:0, autoRounds:5, betKey:null, histKey:null };
+}
+
+function renderQuickRow(){
+  const row = $('quickRow');
+  const min = MIN_BET();
+  const chips = [1,10,50,100,500].filter(v=>v>=min).slice(0,4);
+  if(!chips.includes(min)) chips.unshift(min);
+  row.innerHTML = chips.map((v,idx)=>`<button data-quick="${v}" class="${idx===0?'sel':''}">৳${v}</button>`).join('');
+  row.querySelectorAll('[data-quick]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      Sfx.click();
+      row.querySelectorAll('[data-quick]').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');
+      const v = parseFloat(b.dataset.quick);
+      S.slots.forEach(sl=>{
+        if(sl.status==='idle'){ sl.amount = v; const inp = $('amt'+sl.i); if(inp) inp.value = money(v); }
+      });
+    });
+  });
+}
+
+function cardHTML(i){
+  return `
+  <div class="betcard" id="card${i}">
+    <div class="cardhead">
+      <div class="switchtabs">
+        <button class="tabbtn active" data-tab="bet">Bet</button>
+        <button class="tabbtn" data-tab="auto">Auto</button>
+      </div>
+      <span style="font-size:9px;color:#66758c">min ${MIN_BET()}</span>
+    </div>
+    <div class="cardbody tab-bet">
+      <div class="amountrow">
+        <button class="stepbtn" data-step="-1">−</button>
+        <div class="amountbox">
+          <input id="amt${i}" value="${money(DEF_BET())}" inputmode="decimal" autocomplete="off">
+          <span class="cur">৳</span>
+        </div>
+        <button class="stepbtn" data-step="1">+</button>
+      </div>
+      <div class="chips">
+        <button data-chip="1">1</button><button data-chip="10">10</button><button data-chip="50">50</button>
+      </div>
+      <div class="acrow">
+        <div class="switch" id="acosw${i}"></div>
+        <label>Auto CO</label>
+        <input class="acinput" id="aco${i}" placeholder="x.xx" inputmode="decimal" disabled>
+      </div>
+      <button class="actionbtn bet" id="act${i}">BET</button>
+    </div>
+    <div class="cardbody tab-auto hidden">
+      <div class="acrow">
+        <div class="switch" id="acosw2_${i}"></div>
+        <label>Auto CO</label>
+        <input class="acinput" id="aco2_${i}" placeholder="x.xx" inputmode="decimal" disabled>
+      </div>
+      <div class="autorow">
+        <label>Rounds</label>
+        <input class="acinput" id="rounds${i}" value="5" inputmode="numeric">
+      </div>
+      <button class="actionbtn bet" id="autobtn${i}" style="height:42px">START AUTOBET</button>
+    </div>
+  </div>`;
+}
+
+function buildCards(){
+  const col = $('betcol');
+  col.innerHTML = cardHTML(0) + cardHTML(1);
+  S.slots = [makeSlot(0), makeSlot(1)];
+
+  S.slots.forEach(sl=>{
+    const i = sl.i;
+    const amt = $('amt'+i), card = $('card'+i);
+    const setAmt = v => { sl.amount = v; amt.value = money(v); };
+
+    amt.addEventListener('change', ()=>{
+      let v = parseFloat(String(amt.value).replace(/,/g,''));
+      if(!isFinite(v)||v<MIN_BET()) v = MIN_BET();
+      if(v>MAX_BET()) v = MAX_BET();
+      setAmt(Math.round(v*100)/100);
+    });
+    amt.addEventListener('focus', ()=>{ amt.value = sl.amount.toFixed(2); amt.select(); });
+    card.querySelectorAll('[data-step]').forEach(b=>{
+      b.addEventListener('click', ()=>{ Sfx.click();
+        setAmt(clamp(Math.round((sl.amount + parseFloat(b.dataset.step))*100)/100, MIN_BET(), MAX_BET())); });
+    });
+    card.querySelectorAll('[data-chip]').forEach(b=>{
+      b.addEventListener('click', ()=>{ Sfx.click(); setAmt(clamp(parseFloat(b.dataset.chip), MIN_BET(), MAX_BET())); });
+    });
+    card.querySelectorAll('.tabbtn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        Sfx.click();
+        card.querySelectorAll('.tabbtn').forEach(x=>x.classList.toggle('active', x===btn));
+        card.querySelector('.tab-bet').classList.toggle('hidden', btn.dataset.tab!=='bet');
+        card.querySelector('.tab-auto').classList.toggle('hidden', btn.dataset.tab!=='auto');
+      });
+    });
+    const wireACO = (sw, inp)=>{
+      sw.addEventListener('click', ()=>{
+        Sfx.click();
+        sl.autoCO = !sl.autoCO;
+        sw.classList.toggle('on', sl.autoCO);
+        inp.disabled = !sl.autoCO;
+        if(sl.autoCO && !inp.value) inp.value = sl.autoCOVal.toFixed(2);
+        mirror();
+      });
+      inp.addEventListener('change', ()=>{
+        let v = parseFloat(inp.value);
+        if(!isFinite(v)||v<1.01) v = 1.01;
+        if(v>100) v = 100;
+        sl.autoCOVal = Math.round(v*100)/100;
+        inp.value = sl.autoCOVal.toFixed(2); mirror(true);
+      });
+      inp.addEventListener('focus', ()=>inp.select());
+    };
+    const sw1=$('acosw'+i), in1=$('aco'+i), sw2=$('acosw2_'+i), in2=$('aco2_'+i);
+    wireACO(sw1,in1); wireACO(sw2,in2);
+    function mirror(keep){
+      sw1.classList.toggle('on', sl.autoCO); sw2.classList.toggle('on', sl.autoCO);
+      in1.disabled = in2.disabled = !sl.autoCO;
+      if(!keep){ in1.value = in2.value = sl.autoCO ? sl.autoCOVal.toFixed(2) : ''; }
+      else { in1.value = in2.value = sl.autoCOVal.toFixed(2); }
+    }
+    $('act'+i).addEventListener('click', ()=>{ Sfx.ensure(); actPress(sl); });
+    $('autobtn'+i).addEventListener('click', ()=>{
+      Sfx.ensure(); Sfx.click();
+      if(sl.autoActive){ sl.autoActive=false; updateAutoBtn(sl); toast('Autobet stopped','info'); }
+      else {
+        let r = parseInt($('rounds'+i).value,10);
+        if(!isFinite(r)||r<1) r=1; if(r>999) r=999;
+        sl.autoRounds=r; sl.roundsLeft=r; sl.autoActive=true;
+        updateAutoBtn(sl); tryAutoPlace(sl);
+        toast(`Autobet: ${r} rounds`,'info');
+      }
+    });
+    $('rounds'+i).addEventListener('change', ()=>{
+      let r = parseInt($('rounds'+i).value,10);
+      if(!isFinite(r)||r<1) r=1; if(r>999) r=999;
+      $('rounds'+i).value = r;
+    });
+  });
+}
+
+function updateAutoBtn(sl){
+  const b = $('autobtn'+sl.i);
+  b.textContent = sl.autoActive ? 'STOP AUTOBET' : 'START AUTOBET';
+  b.className = 'actionbtn ' + (sl.autoActive ? 'cancel' : 'bet');
+  b.style.height = '42px';
+}
+
+/* ============ actions ============ */
+function actPress(sl){
+  if(sl.status==='idle') placeBet(sl);
+  else if(sl.status==='queued') cancelBet(sl);
+  else if(sl.status==='active') cashOut(sl, true);
+}
+
+function placeBet(sl, silent){
+  if(sl.status!=='idle') return false;
+  if(!S.user && !window.__AVI_HOOKS){ if(!silent) toast('অনুগ্রহ করে লগইন করুন','err'); showGate('🔒','লগইন প্রয়োজন','গেম খেলতে আগে অ্যাকাউন্টে লগইন করুন।'); return false; }
+  if(S.settings.enabled === false){ if(!silent) toast('গেম এখন বন্ধ','err'); return false; }
+  const amt = Math.round(sl.amount*100)/100;
+  if(amt < MIN_BET()){ if(!silent) toast(`সর্বনিম্ন বেট ৳${MIN_BET()}`,'err'); return false; }
+  if(amt > MAX_BET()){ if(!silent) toast(`সর্বোচ্চ বেট ৳${money(MAX_BET())}`,'err'); return false; }
+  if(amt > getBalance()){ if(!silent){ toast('পর্যাপ্ত ব্যালেন্স নেই — ডিপোজিট করুন','err'); shakeCard(sl.i); } return false; }
+
+  // deduct balance
+  adjustBalance(-amt).then(()=>{
+    adjustWager(-amt);
+    if(!silent) toast(`বেট হয়েছে · ৳${money(amt)}`, 'info');
+    addMyRow(sl, amt);
+  }).catch(()=>{ sl.status='idle'; });
+
+  sl.status = 'queued';
+  sl.activeAmount = amt;
+  sl.period = S.period;
+  Sfx.click();
+  updateBalance();
+  if(sl.autoActive){ sl.roundsLeft = Math.max(0, sl.roundsLeft-1); }
+
+  // write betHistory PENDING + live bet (async)
+  if(S.db && S.user){
+    const histRef = S.db.ref('users/' + S.user.phone + '/betHistory').push();
+    sl.histKey = histRef.key;
+    histRef.set({
+      market:'aviator', period:S.period || periodAt(serverNow()), selection:'crash',
+      amount:amt, status:'PENDING', date:new Date().toISOString(), timestamp:Date.now(),
+      autoCashOut: sl.autoCO ? sl.autoCOVal : null
+    }).catch(()=>{});
+
+    const liveRef = S.db.ref('app_config/aviator/live_bets/' + (S.period||'na')).push();
+    sl.betKey = liveRef.key;
+    liveRef.set({
+      phone:S.user.phone, name:S.user.name || S.user.phone,
+      amount:amt, autoCashOut: sl.autoCO ? sl.autoCOVal : null, timestamp:Date.now()
+    }).catch(()=>{});
+  }
+  // hook fallback
+  if(window.__AVI_HOOKS && window.__AVI_HOOKS.onBet){
+    try{ window.__AVI_HOOKS.onBet({ amount:amt, autoCashOut: sl.autoCO? sl.autoCOVal:null, slot:sl.i, period:S.period }); }catch(e){}
+  }
+  return true;
+}
+
+function cancelBet(sl){
+  if(sl.status!=='queued') return;
+  adjustBalance(sl.activeAmount).catch(()=>{});
+  adjustWager(sl.activeAmount);
+  sl.status = 'idle';
+  removeMyRow(sl);
+  Sfx.click();
+  toast('বেট বাতিল হয়েছে','info');
+  updateBalance();
+
+  if(S.db && S.user){
+    if(sl.histKey) S.db.ref('users/' + S.user.phone + '/betHistory/' + sl.histKey).update({ status:'CANCELLED' }).catch(()=>{});
+    if(sl.betKey) S.db.ref('app_config/aviator/live_bets/' + sl.period + '/' + sl.betKey).remove().catch(()=>{});
+  }
+  if(window.__AVI_HOOKS && window.__AVI_HOOKS.onBetCancel){
+    try{ window.__AVI_HOOKS.onBetCancel({ amount:sl.activeAmount, slot:sl.i }); }catch(e){}
+  }
+}
+
+function cashOut(sl, manual){
+  if(sl.status!=='active') return;
+  const m = S.mult;
+  if(!isFinite(m) || m < 1) return;
+  const pay = Math.round(sl.activeAmount * m * 100)/100;
+
+  adjustBalance(pay).catch(()=>{});
+  sl.status = 'cashed';
+  sl.activeMult = m;
+  cashMyRow(sl, m, pay);
+  updateBalance();
+  if(manual) Sfx.cash();
+  toast(`ক্যাশ আউট ${m.toFixed(2)}x — ৳${money(pay)}`,'ok');
+
+  if(S.db && S.user){
+    if(sl.histKey) S.db.ref('users/' + S.user.phone + '/betHistory/' + sl.histKey)
+      .update({ status:'WIN', wonAmt:pay, multiplier:m }).catch(()=>{});
+    if(sl.betKey) S.db.ref('app_config/aviator/live_bets/' + sl.period + '/' + sl.betKey).remove().catch(()=>{});
+    S.db.ref('app_config/aviator/live_cashouts/' + (sl.period||'na')).push({
+      phone:S.user.phone, name:S.user.name||S.user.phone,
+      mult:m, payout:pay, amount:sl.activeAmount, t:Date.now()
+    }).catch(()=>{});
+  }
+  if(window.__AVI_HOOKS && window.__AVI_HOOKS.onCashout){
+    try{ window.__AVI_HOOKS.onCashout({ mult:m, payout:pay, amount:sl.activeAmount, slot:sl.i, period:sl.period }); }catch(e){}
+  }
+}
+
+function loseBetInDb(sl){
+  if(S.db && S.user){
+    if(sl.histKey) S.db.ref('users/' + S.user.phone + '/betHistory/' + sl.histKey)
+      .update({ status:'LOSS', wonAmt:0 }).catch(()=>{});
+    if(sl.betKey) S.db.ref('app_config/aviator/live_bets/' + sl.period + '/' + sl.betKey).remove().catch(()=>{});
+  }
+  if(window.__AVI_HOOKS && window.__AVI_HOOKS.onBetLost){
+    try{ window.__AVI_HOOKS.onBetLost({ amount:sl.activeAmount, slot:sl.i }); }catch(e){}
+  }
+}
+
+/* আগের রাউন্ডে PENDING থেকে যাওয়া বেট → LOSS (রিফ্রেশ হলেও) */
+function markPendingAsLost(currentPeriod){
+  if(!S.db || !S.user) return;
+  S.db.ref('users/' + S.user.phone + '/betHistory').orderByChild('status').equalTo('PENDING')
+    .once('value', snap=>{
+      const val = snap.val(); if(!val) return;
+      Object.entries(val).forEach(([k,b])=>{
+        if(!b || b.market!=='aviator') return;
+        if(b.period && b.period === currentPeriod) return; // চলতি রাউন্ড
+        S.db.ref('users/' + S.user.phone + '/betHistory/' + k).update({ status:'LOSS', wonAmt:0 }).catch(()=>{});
+      });
+    }, ()=>{});
+}
+
+/* refresh হলেও আগের রাউন্ডের PENDING গুলো LOSS */
+function reconcilePendingBets(){
+  if(!S.db || !S.user) return;
+  if(window.__AVI_HOOKS) return;   // hook মোডে DB write লাগে না
+  S.db.ref('users/' + S.user.phone + '/betHistory').orderByChild('market').equalTo('aviator')
+    .limitToLast(40).once('value', snap=>{
+      const val = snap.val(); if(!val) return;
+      const cur = periodAt(serverNow());
+      Object.entries(val).forEach(([k,b])=>{
+        if(!b || b.status!=='PENDING') return;
+        if(b.period && b.period === cur) return;
+        S.db.ref('users/' + S.user.phone + '/betHistory/' + k).update({ status:'LOSS', wonAmt:0 }).catch(()=>{});
+      });
+    }, ()=>{});
+}
+
+function tryAutoPlace(sl){
+  if(!sl.autoActive || sl.status!=='idle') return;
+  if(S.roundState!=='betting' && S.roundState!=='crashed') return;
+  if(sl.roundsLeft<=0){ sl.autoActive=false; updateAutoBtn(sl); return; }
+  placeBet(sl, true);
+}
+function autoCashouts(){
+  S.slots.forEach(sl=>{
+    if(sl.status==='active' && sl.autoCO && S.mult >= sl.autoCOVal) cashOut(sl, false);
+  });
+}
+function shakeCard(i){
+  $('card'+i).animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:240});
+}
+
+/* ============ history / toast ============ */
+function renderHistoryStrip(){
+  const strip = $('histStrip'); strip.innerHTML='';
+  let items = S.history.slice(0,16);
+  if(!items.length){
+    // DB থেকে কিছু না এলে — গত ১০ রাউন্ডের ডিটারমিনিস্টিক ফলাফল
+    const now = serverNow();
+    for(let i=1;i<=10;i++) items.push(deterministicCrash(periodAt(now - i*ROUND_MS)));
+  }
+  items.forEach(v=>{
+    const el = document.createElement('span');
+    el.className = 'hp ' + (v<2?'low':v<10?'mid':'high');
+    el.textContent = Number(v).toFixed(2)+'x';
+    strip.appendChild(el);
+  });
+}
+function toast(msg, type){
+  const z = $('toastzone');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type==='err'?' err':type==='info'?' info':'');
+  el.textContent = msg; z.appendChild(el);
+  setTimeout(()=>{ if(el.parentNode) el.remove(); }, 2600);
+  if(z.children.length>3) z.firstChild.remove();
+}
+
+/* ============ live list ============ */
+let tabMode='all';
+$('tabAll').addEventListener('click', ()=>{ Sfx.click(); tabMode='all'; $('tabAll').classList.add('active'); $('tabTop').classList.remove('active'); renderLiveBets(); });
+$('tabTop').addEventListener('click', ()=>{ Sfx.click(); tabMode='top'; $('tabTop').classList.add('active'); $('tabAll').classList.remove('active'); renderTop(); });
+const rowsEl = $('betRows');
+
+function renderLiveBets(){
+  const period = S.period || periodAt(serverNow());
+  const bets = Object.values((S.liveBets && S.liveBets[period]) || {})
+    .sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).slice(0,40);
+  const mine = S.myRows.filter(r=>r.status==='queued'||r.status==='active');
+  const rows = [];
+  mine.forEach(r=>{
+    rows.push(`<div class="row mine">
+      <div class="pcell"><div class="ava" style="background:#22c55e">Y</div><div class="pname">You</div></div>
+      <div class="vbet">${money(r.amount)}</div>
+      <div class="vmultcell"><span class="vmult">—</span></div>
+      <div class="vpay">0.00</div></div>`);
+  });
+  S.myRows.filter(r=>r.status==='cashed').forEach(r=>{
+    rows.push(`<div class="row mine cashed">
+      <div class="pcell"><div class="ava" style="background:#22c55e">Y</div><div class="pname">You</div></div>
+      <div class="vbet">${money(r.amount)}</div>
+      <div class="vmultcell"><span class="vmult">${r.cashMult.toFixed(2)}x</span></div>
+      <div class="vpay">${money(r.pay)}</div></div>`);
+  });
+  bets.forEach(b=>{
+    if(S.user && b.phone === S.user.phone) return; // নিজের বেট উপরে দেখানো হয়েছে
+    const name = (b.name||b.phone||'Player').slice(0,14);
+    const color = colorFor(name);
+    rows.push(`<div class="row">
+      <div class="pcell"><div class="ava" style="background:${color}">${name[0]}</div><div class="pname">${name}</div></div>
+      <div class="vbet">${money(b.amount)}</div>
+      <div class="vmultcell"><span class="vmult">—</span></div>
+      <div class="vpay">0.00</div></div>`);
+  });
+  rowsEl.innerHTML = rows.length ? rows.join('') : '<div class="empty-note">এই রাউন্ডে এখনো কোনো বেট নেই</div>';
+}
+
+function renderTop(){
+  const period = S.period || periodAt(serverNow());
+  const list = Object.values((S.liveCashouts && S.liveCashouts[period]) || {})
+    .sort((a,b)=>b.mult-a.mult).slice(0,25);
+  if(!list.length){
+    rowsEl.innerHTML = '<div class="empty-note">এই রাউন্ডে এখনো কোনো ক্যাশআউট হয়নি</div>';
+    return;
+  }
+  rowsEl.innerHTML = list.map((c,idx)=>{
+    const name = (c.name||c.phone||'Player').slice(0,14);
+    return `<div class="row cashed">
+      <div class="pcell"><span class="rank" style="margin-right:3px;width:16px">${idx+1}</span>
+        <div class="ava" style="background:${colorFor(name)}">${name[0]}</div>
+        <div class="pname">${name}</div></div>
+      <div class="vbet">${money(c.amount||0)}</div>
+      <div class="vmultcell"><span class="vmult">${Number(c.mult).toFixed(2)}x</span></div>
+      <div class="vpay">${money(c.payout)}</div></div>`;
+  }).join('');
+}
+function colorFor(name){
+  let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))>>>0;
+  return 'hsl(' + (h%360) + ',58%,42%)';
+}
+
+let myRows = [];
+function addMyRow(sl, amt){
+  removeMyRow(sl);
+  myRows.unshift({ mine:true, sl, amount:amt, status:'queued', cashMult:null, pay:null });
+  if(tabMode==='all') renderLiveBets();
+}
+function removeMyRow(sl){ myRows = myRows.filter(r=>r.sl!==sl); if(tabMode==='all') renderLiveBets(); }
+function cashMyRow(sl, mult, pay){
+  const r = myRows.find(x=>x.sl===sl);
+  if(r){ r.status='cashed'; r.cashMult=mult; r.pay=pay; }
+  if(tabMode==='all') renderLiveBets(); else renderTop();
+}
+function loseMyRow(sl){
+  const r = myRows.find(x=>x.sl===sl);
+  if(r){ r.status='lost'; }
+  if(tabMode==='all') renderLiveBets();
+}
+window.myRows = myRows;
+
+/* ============ buttons sync ============ */
+function updateButtons(){
+  S.slots.forEach(sl=>{
+    const btn = $('act'+sl.i);
+    if(!btn) return;
+    let html='', cls='actionbtn ';
+    if(sl.status==='idle'){ html='BET'; cls+='bet'; }
+    else if(sl.status==='queued'){ html='CANCEL<span class="l2">ACCEPTED</span>'; cls+='cancel'; }
+    else if(sl.status==='active'){
+      html = (S.roundState==='flying') ? `CASH OUT<span class="l2">৳ ${money(sl.activeAmount*S.mult)}</span>` : 'CASH OUT<span class="l2">—</span>';
+      cls+='cashout';
+    }
+    else if(sl.status==='cashed'){ html=`CASHED<span class="l2">${sl.activeMult?sl.activeMult.toFixed(2):''}x · ৳${money(sl.activeAmount*(sl.activeMult||1))}</span>`; cls+='cashed'; }
+    else if(sl.status==='lost'){ html=`LOST<span class="l2">৳${money(sl.activeAmount||0)}</span>`; cls+='lost'; }
+    if(btn._last!==html){ btn.innerHTML = html; btn._last = html; }
+    if(btn.className!==cls) btn.className = cls;
+  });
+}
+
+/* ============ sound ============ */
+const Sfx = {
+  ctx:null, muted:false,
+  ensure(){
+    if(this.muted) return null;
+    try{
+      if(!this.ctx) this.ctx = new (window.AudioContext||window.webkitAudioContext)();
+      if(this.ctx.state==='suspended') this.ctx.resume();
+      return this.ctx;
+    }catch(e){ return null; }
+  },
+  tone(f,d,t='sine',v=.05,slide=null,delay=0){
+    const ctx=this.ensure(); if(!ctx) return;
+    const t0=ctx.currentTime+delay, o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=t; o.frequency.setValueAtTime(f,t0);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide,t0+d);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v,t0+.012);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0+d+.05);
+  },
+  click(){ this.tone(340,.06,'square',.03); },
+  takeoff(){},
+  crash(){ this.tone(160,.5,'sawtooth',.06,42); this.tone(70,.6,'sine',.07,30); },
+  cash(){ this.tone(880,.12,'sine',.055); this.tone(1318,.22,'sine',.05,null,.09); }
+};
+
+/* ============ canvas ============ */
+const cvs = $('stage'), ctx = cvs.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){
+  const r = $('stagewrap').getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  W = Math.max(280, Math.floor(r.width)); H = Math.max(220, Math.floor(r.height));
+  cvs.width = W*DPR; cvs.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+
+const streaks = [];
+for(let k=0;k<14;k++) streaks.push({x:rndObj(), y:rndObj()*0.9, len:.05+rndObj()*.25, sp:.15+rndObj()*.5, a:.04+rndObj()*.12});
+
+function planePoint(t, p0){
+  const gx = 1 - Math.exp(-t/11);
+  const gy = Math.pow(1 - Math.exp(-t/13), 1.7);
+  return { x: p0.x + gx*(W*0.82), y: p0.y - gy*(H*0.72) };
+}
+function drawPlane(x, y, ang, sc, tMs, flying){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.scale(sc,sc);
+  if(flying){
+    const fl = 9 + Math.sin(tMs/40)*5;
+    const g = ctx.createLinearGradient(-42,0,-42-fl,0);
+    g.addColorStop(0,'rgba(255,170,40,.85)'); g.addColorStop(1,'rgba(255,60,0,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(-40,-4.5); ctx.lineTo(-42-fl,0); ctx.lineTo(-40,4.5); ctx.closePath(); ctx.fill();
+  }
+  ctx.save(); ctx.translate(46,0); ctx.rotate((tMs/1000)*30*(flying?1:.25));
+  ctx.fillStyle = flying ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.5)';
+  ctx.beginPath(); ctx.ellipse(0,0,2.3,15,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#7a1020'; ctx.beginPath(); ctx.arc(46,0,3.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#9c0026'; ctx.beginPath(); ctx.moveTo(3,3.5); ctx.lineTo(-23,23); ctx.lineTo(-30,21); ctx.lineTo(-7,5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#c00030'; ctx.beginPath(); ctx.moveTo(-34,-3.5); ctx.lineTo(-30,-23); ctx.lineTo(-16,-7); ctx.closePath(); ctx.fill();
+  const bg = ctx.createLinearGradient(0,-12,0,12);
+  bg.addColorStop(0,'#ff2d55'); bg.addColorStop(.5,'#e50539'); bg.addColorStop(1,'#a30027');
+  ctx.fillStyle=bg; ctx.beginPath(); ctx.moveTo(48,0);
+  ctx.bezierCurveTo(41,-8, 27,-11, 11,-10); ctx.lineTo(-27,-7);
+  ctx.bezierCurveTo(-37,-6, -43,-3.5, -45,0);
+  ctx.bezierCurveTo(-43,3.5, -37,6, -27,7); ctx.lineTo(11,10);
+  ctx.bezierCurveTo(27,11, 41,8, 48,0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#ff3358'; ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-20,-23); ctx.lineTo(-28,-22); ctx.lineTo(-5,2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#bfe8ff'; ctx.beginPath(); ctx.ellipse(23,-3.5,8,5.3,-.18,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(-27,1.5); ctx.bezierCurveTo(-3,5, 23,5, 41,1.5); ctx.stroke();
+  ctx.restore();
+}
+
+function renderStage(now){
+  const p0 = { x: W*0.075, y: H*0.86 };
+  ctx.clearRect(0,0,W,H);
+  const flying = (S.roundState==='flying');
+  const bg = ctx.createRadialGradient(W*.42,H*.38,20, W*.5,H*.45, Math.max(W,H)*.9);
+  bg.addColorStop(0,'#131c30'); bg.addColorStop(.5,'#0a1120'); bg.addColorStop(1,'#05070d');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  const glow = ctx.createRadialGradient(p0.x,p0.y,0,p0.x,p0.y,Math.max(W,H)*.42);
+  glow.addColorStop(0,'rgba(229,5,57,'+(flying?0.09:0.05)+')'); glow.addColorStop(1,'rgba(229,5,57,0)');
+  ctx.fillStyle=glow; ctx.fillRect(0,0,W,H);
+
+  const speedK = flying ? clamp(S.mult/2,.3,3.2) : .25;
+  streaks.forEach(st=>{
+    st.x -= 0.0022*st.sp*speedK*60; st.y += 0.0012*st.sp*speedK*60;
+    if(st.x<-0.3||st.y>1.3){ st.x=1.05+rndObj()*.3; st.y=rndObj()*.8; }
+    const sx=st.x*W, sy=st.y*H, ex=sx-st.len*W, ey=sy+st.len*H*.6;
+    const g = ctx.createLinearGradient(sx,sy,ex,ey);
+    g.addColorStop(0,`rgba(229,5,57,${st.a*(flying?1.6:.6)})`); g.addColorStop(1,'rgba(229,5,57,0)');
+    ctx.strokeStyle=g; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+  });
+
+  ctx.save();
+  ctx.strokeStyle='rgba(229,5,57,'+(flying?.10:.06)+')'; ctx.setLineDash([2,6]); ctx.lineWidth=1.2;
+  const R0 = Math.max(W,H);
+  for(let k=1;k<=3;k++){
+    const r = R0*(0.24*k + (flying? (S.tSec%10)*0.004 : 0));
+    ctx.beginPath(); ctx.arc(p0.x,p0.y,r,-Math.PI*0.52,0); ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.fillStyle='rgba(229,5,57,.5)'; ctx.beginPath(); ctx.arc(p0.x,p0.y,2.6,0,Math.PI*2); ctx.fill();
+
+  if(S.roundState==='betting' || S.roundState==='waiting'){
+    const bob = Math.sin(now/260)*3;
+    const wp = planePoint(0.55, p0);
+    drawPlane(wp.x+26, wp.y+7+bob, -0.10+Math.sin(now/420)*0.02, 1.05, now, false);
+  }
+  if(S.roundState==='flying' || S.roundState==='crashed'){
+    const tSec = S.roundState==='crashed' ? (S.crashAt?crashTimeSec(S.crashAt):S.tSec) : S.tSec;
+    const pts=[], N=60;
+    for(let k=0;k<=N;k++) pts.push(planePoint(tSec*k/N, p0));
+    ctx.save();
+    ctx.setLineDash([7,7]); ctx.lineDashOffset = -now*0.06;
+    ctx.strokeStyle='rgba(229,5,57,.95)'; ctx.lineWidth=2.8;
+    ctx.shadowColor='rgba(229,5,57,.7)'; ctx.shadowBlur=12;
+    ctx.beginPath(); pts.forEach((pt,i)=> i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y)); ctx.stroke();
+    ctx.restore();
+    if(S.roundState!=='crashed'){
+      const tip = pts[pts.length-1], prev = pts[Math.max(0,pts.length-4)];
+      const ang = Math.atan2(tip.y-prev.y, tip.x-prev.x);
+      S.lastP0 = {x:tip.x,y:tip.y,ang};
+      if(!S.lastP0) S.lastP0 = {x:tip.x,y:tip.y,ang};
+      drawPlane(tip.x,tip.y,ang,0.9,now,true);
+    } else if(S.crashAnim){
+      const a = S.crashAnim, tt = Math.min(1.3,(now-a.t0)/1000), e = tt*tt;
+      const x = a.x + Math.cos(a.ang+0.25)*(130+850*e);
+      const y = a.y + Math.sin(a.ang-0.35)*(130+660*e);
+      ctx.save(); ctx.globalAlpha = clamp(1.25-tt,0,1);
+      const tg = ctx.createLinearGradient(a.x,a.y,x,y);
+      tg.addColorStop(0,'rgba(229,5,57,0)'); tg.addColorStop(1,'rgba(255,80,60,.8)');
+      ctx.strokeStyle=tg; ctx.lineWidth=4; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(x,y); ctx.stroke();
+      drawPlane(x,y,a.ang+0.15,0.8,now,true);
+      ctx.restore();
+    }
+  }
+}
+
+/* ============ parent messages ============ */
+window.addEventListener('message', (e)=>{
+  const d = e.data || {};
+  if(d.type === 'aviator:sethooks'){ window.__AVI_HOOKS = d.hooks; hideGate(); updateBalance(); }
+  if(d.type === 'aviator:balance' && typeof d.balance === 'number'){
+    if(!window.__AVI_HOOKS) window.__AVI_HOOKS = {};
+    window.__AVI_HOOKS.getBalance = ()=>d.balance;
+    updateBalance();
+  }
+});
+
+/* ============ public API ============ */
+window.AviatorGame = {
+  state: S,
+  setHooks: (h)=>{ window.__AVI_HOOKS = h; hideGate(); updateBalance(); },
+  refreshBalance: updateBalance,
+  setControl: (c)=>{ S.control = Object.assign(S.control||{}, c); applyControlLive(); },
+  isReal: ()=> !!S.user
+};
+
+/* ============ boot ============ */
+document.addEventListener('pointerdown', ()=>Sfx.ensure(), {once:true});
+resize();
+buildCards();
+renderQuickRow();
+renderHistoryStrip();
+initFirebase();
+setTimeout(()=>{
+  // Firebase না পাওয়া গেলে বা ইউজার না থাকলে গেট
+  if(!S.user && !window.__AVI_HOOKS){
+    showGate('🔒','লগইন প্রয়োজন','গেম খেলতে আগে অ্যাকাউন্টে লগইন করুন।\n(এই পেজটি আপনার Color Trading অ্যাপের ভেতর থেকেই খুলুন)');
+  }
+  S.ready = true;
+}, 1200);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
