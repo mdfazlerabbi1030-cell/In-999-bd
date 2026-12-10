@@ -1,0 +1,288 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .text-gold { color: #f59e0b; }
+  .bg-gold { background-color: #f59e0b; }
+  .border-gold { border-color: #f59e0b; }
+  .casino-gradient { background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%); color: #fff; }
+  .casino-dark-gradient { background: linear-gradient(180deg, #1f1f26 0%, #121216 100%); }
+
+  .hidden-el { display: none !important; }
+
+  /* Native Dark App Card */
+  .premium-card {
+    background-color: #22222a;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .premium-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .top-method-active {
+    border: 2px solid #f59e0b !important;
+    background: rgba(245, 158, 11, 0.12) !important;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.25);
+  }
+  .top-method-active::after {
+    content: '✓';
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    color: #f59e0b;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .channel-card {
+    background-color: #282834;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #e5e7eb;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .channel-active {
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    border-color: #f59e0b !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4) !important;
+  }
+
+  .amt-btn {
+    background: #282834 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #9ca3af;
+    transition: all 0.2s;
+  }
+  .amt-btn-active {
+    border-color: #f59e0b !important;
+    color: #fbbf24 !important;
+    background: rgba(245, 158, 11, 0.15) !important;
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3) !important;
+    transform: translateY(-1px);
+  }
+
+  .instruction-list li {
+    position: relative;
+    padding-left: 16px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    color: #9ca3af;
+  }
+  .instruction-list li::before {
+    content: '◆';
+    position: absolute;
+    left: 0;
+    color: #f59e0b;
+    font-size: 10px;
+  }
+
+  .wallet-card-selected {
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.15) !important;
+    color: #fbbf24;
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.2);
+  }
+
+  .market-btn {
+    background-color: transparent;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 4px;
+    text-align: center;
+    color: #9ca3af;
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .market-btn-active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+    transform: translateY(-2px);
+  }
+
+  /* 3D Color Balls (Exact BDG Win Design) */
+  .bdg-ball {
+    width: clamp(46px, 12.5vw, 58px);
+    height: clamp(46px, 12.5vw, 58px);
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+    border: none;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4), inset 0 3px 5px rgba(255, 255, 255, 0.7);
+    flex-shrink: 0;
+  }
+
+  .bdg-ball:hover {
+    transform: scale(1.08);
+  }
+
+  .bdg-ball:active {
+    transform: scale(0.95);
+  }
+
+  .bdg-ball-green {
+    background: radial-gradient(circle at 35% 30%, #52e58f, #22c55e 60%, #15803d);
+  }
+
+  .bdg-ball-red {
+    background: radial-gradient(circle at 35% 30%, #ff6b6b, #ef4444 60%, #b91c1c);
+  }
+
+  .bdg-ball-violet {
+    background: radial-gradient(circle at 35% 30%, #c084fc, #a855f7 60%, #6b21a8);
+  }
+
+  /* Split Balls: 0 is Red & Violet, 5 is Green & Violet */
+  .bdg-ball-0 {
+    background: conic-gradient(from 135deg, #ef4444 0deg 180deg, #a855f7 180deg 360deg);
+  }
+
+  .bdg-ball-5 {
+    background: conic-gradient(from 135deg, #22c55e 0deg 180deg, #a855f7 180deg 360deg);
+  }
+
+  /* Glossy Light Reflection */
+  .bdg-ball::after {
+    content: "";
+    position: absolute;
+    top: 10%;
+    left: 20%;
+    width: 38%;
+    height: 20%;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    filter: blur(1px);
+    pointer-events: none;
+  }
+
+  /* Center White Circle */
+  .bdg-ball-inner {
+    width: 60%;
+    height: 60%;
+    border-radius: 50%;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.25);
+    z-index: 2;
+    position: relative;
+  }
+
+  /* Inner Number Color */
+  .bdg-ball-num {
+    font-weight: 900;
+    font-size: clamp(20px, 5vw, 26px);
+    line-height: 1;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  .bdg-ball-num-green { color: #16a34a; }
+  .bdg-ball-num-red { color: #dc2626; }
+  .bdg-ball-num-violet { color: #9333ea; }
+
+  /* Premium Glossy Action Buttons */
+  .btn-green-glossy {
+    background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 6px 15px rgba(22,163,74,0.3);
+    border: none;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+  }
+  .btn-red-glossy {
+    background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 6px 15px rgba(220,38,38,0.3);
+    border: none;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+  }
+  .btn-violet-glossy {
+    background: linear-gradient(180deg, #c084fc 0%, #9333ea 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 6px 15px rgba(147,51,234,0.3);
+    border: none;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 2px; }
+  .dot-green { background-color: #22c55e; }
+  .dot-red { background-color: #ef4444; }
+  .dot-violet { background-color: #a855f7; }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+@keyframes slideUpFade {
+  0% { opacity: 0; transform: translateY(15px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.win-item-anim { animation: slideUpFade 0.4s ease forwards; }
+
+.result-popup {
+  animation: popUpScale 0.6s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  transform: scale(0.5);
+  opacity: 0;
+  z-index: 10000;
+}
+@keyframes popUpScale {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background-color: #ffd700;
+  animation: fall 3s linear infinite;
+}
+@keyframes fall {
+  0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(600px) rotate(720deg); opacity: 0; }
+}
+
+@keyframes popInLock {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.countdown-digit-lock { animation: popInLock 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards; }
+
+
+/* ───────── Aviator style animations (splash / loaders / home card) ───────── */
+@keyframes propSpin { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(0.22); } }
+.prop-spin { transform-box: fill-box; transform-origin: center; animation: propSpin 0.14s linear infinite; }
+
+@keyframes raysSpin { to { transform: rotate(360deg); } }
+.rays-spin { animation: raysSpin 60s linear infinite; }
+
+@keyframes twinkle { 0%,100% { opacity: 0.15; } 50% { opacity: 0.9; } }
+.twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+@keyframes cloudDrift { from { transform: translateX(-30%); } to { transform: translateX(130vw); } }
+.cloud-drift { animation: cloudDrift 18s linear infinite; }
+
+@keyframes barSlide { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
+.bar-slide { animation: barSlide 1.1s ease-in-out infinite; }
+
+@keyframes planeFloat { 0%,100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-6px) rotate(-4deg); } }
+.plane-float { animation: planeFloat 2.6s ease-in-out infinite; }
